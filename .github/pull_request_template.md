@@ -1,32 +1,43 @@
-Summary
-<!-- Briefly describe what this PR does and why. -->
+## Summary
 
-Related
-<!-- Link related issues, PRs, or Linear tickets (e.g., Closes DEV-123, Part of #4, Related to #2). -->
+Briefly describe the purpose of this pull request.
 
-Changes
-<!-- Category (e.g., Frontend / Backend / Auth / Models): -->
-<!-- Specific change -->
+## Related
 
-Type
-[ ] Feature
-[ ] Bug fix
-[ ] Refactor / chore
-[ ] Docs
+- Closes #
+- Related to #
 
-How Changes Work
-<!-- Explain the technical approach, data flow, or key design decisions. -->
+## Changes
 
-How to test
-<!-- Step 1 -->
-<!-- Step 2 -->
-<!-- Step 3 -->
+- Change 1
+- Change 2
+- Change 3
 
-Expected result: <!-- Describe the expected behavior and verification outcome. -->
+## Type
 
-Checklist
-[ ] Targets dev, not main
-[ ] Ran locally and works
-[ ] No secrets or .env committed
-[ ] Tests pass
-[ ] Docs / API changes updated (if applicable)
+- [ ] Feature
+- [ ] Bug Fix
+- [ ] Refactor / Chore
+- [ ] Documentation
+
+## How It Works
+
+Explain how the changes function and any important implementation details.
+
+## How to Test
+
+1. Step 1
+2. Step 2
+3. Step 3
+
+## Expected Result
+
+Describe what should happen after testing.
+
+## Checklist
+
+- [ ] Targets `dev`, not `main`
+- [ ] Ran locally and verified changes work
+- [ ] No secrets, credentials, or `.env` files committed
+- [ ] Tests pass
+- [ ] Documentation/API changes updated (if applicable)

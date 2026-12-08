@@ -2,11 +2,7 @@ name: Admin Web CI
 
 on:
   pull_request:
-  branches: ["**"]
-
   push:
-    branches:
-    branches: ["**"]
 
 permissions:
   contents: read
@@ -37,9 +33,6 @@ jobs:
 
       - name: Run unit tests
         run: npm run test
-
-      - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium
 
       - name: Build application
         run: npm run build
