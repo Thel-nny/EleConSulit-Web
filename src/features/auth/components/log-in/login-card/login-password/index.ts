@@ -1,1 +1,1 @@
-export { default as LoginPassword } from "./login-password";
+export { default as LoginPassword } from "./LoginPassword";

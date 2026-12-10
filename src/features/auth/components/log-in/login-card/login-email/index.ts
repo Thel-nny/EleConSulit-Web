@@ -1,1 +1,1 @@
-export { default as LoginEmail } from "./log-in-email";
+export { default as LoginEmail } from "./LoginEmail";

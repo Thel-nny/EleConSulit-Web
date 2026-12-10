@@ -1,1 +1,1 @@
-export { default as LoginCard } from "./login-card";
+export { default as LoginCard } from "./LoginCard";

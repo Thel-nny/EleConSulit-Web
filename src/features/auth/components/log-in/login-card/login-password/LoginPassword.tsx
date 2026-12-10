@@ -1,10 +1,25 @@
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Lock, Eye } from "lucide-react";
-import { Input } from "@/components/ui/input";
+"use client";
 
-export default function LoginPassword() {
+import { useState } from "react";
+import { Eye, EyeOff, Lock } from "lucide-react";
+
+import { Input } from "@/components/ui/input";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+
+type LoginPasswordProps = React.ComponentProps<"input"> & {
+  invalid?: boolean;
+  error?: string;
+};
+
+export default function LoginPassword({
+  invalid,
+  error,
+  ...field
+}: LoginPasswordProps) {
+  const [showPassword, setShowPassword] = useState(false);
+
   return (
-    <Field>
+    <Field data-invalid={invalid}>
       <FieldLabel
         htmlFor="password"
         className="mb-1.5 block text-xs font-semibold text-slate-700"
@@ -13,22 +28,34 @@ export default function LoginPassword() {
       </FieldLabel>
 
       <div className="relative">
-        <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-teal-600/70" />
+        <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-teal-600/70" />
+
         <Input
+          {...field}
           id="password"
-          autoComplete="off"
-          placeholder="e.g. f73E0?w2"
-          required
+          type={showPassword ? "text" : "password"}
+          autoComplete="current-password"
+          placeholder="••••••••••"
+          aria-invalid={invalid}
           className="h-auto w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus-visible:border-[#0D9488] focus-visible:ring-2 focus-visible:ring-teal-500/20"
         />
+
         <button
           type="button"
-
-          className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
+          onClick={() => setShowPassword((prev) => !prev)}
+          aria-label={showPassword ? "Hide password" : "Show password"}
+          aria-pressed={showPassword}
+          className="absolute right-3 top-1/2 -translate-y-1/2 rounded-md p-1 text-slate-400 transition hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500/30"
         >
-          <Eye className="h-4 w-4" />
+          {showPassword ? (
+            <EyeOff className="h-4 w-4" />
+          ) : (
+            <Eye className="h-4 w-4" />
+          )}
         </button>
       </div>
+
+      {invalid && <FieldError>{error}</FieldError>}
     </Field>
   );
 }
