@@ -2,6 +2,7 @@
 
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import axios from "axios";
 import { toast } from "sonner";
 import { LoginFormValues, loginSchema } from "@/lib/validation";
 import {
@@ -11,7 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { FieldGroup } from "@/components/ui/field";
+import { FieldError, FieldGroup } from "@/components/ui/field";
 import { LoginEmail } from "./login-email";
 import { LoginPassword } from "./login-password";
 import { LoginButton } from "./login-button";
@@ -25,17 +26,24 @@ export default function LoginCard() {
     },
   });
 
-  const { isSubmitting } = form.formState;
+  const { isSubmitting, errors } = form.formState;
 
   async function onSubmit(data: LoginFormValues) {
-    console.log("Login submitted for:", data.email);
-
-    // Temporary mock delay until backend integration is wired up
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-
-    toast("Login submitted", {
-      description: "Authentication is not yet connected to the backend.",
-    });
+    try {
+      await axios.post("/api/auth", data);
+      // TODO: go to the admin home page once it exists.
+      toast.success("Signed in");
+    } catch (error) {
+      const message: unknown = axios.isAxiosError(error)
+        ? error.response?.data?.message
+        : undefined;
+      form.setError("root", {
+        message:
+          typeof message === "string"
+            ? message
+            : "Couldn't sign in. Check your connection and try again.",
+      });
+    }
   }
 
   return (
@@ -79,6 +87,7 @@ export default function LoginCard() {
                   />
                 )}
               />
+              {errors.root && <FieldError>{errors.root.message}</FieldError>}
               <LoginButton isSubmitting={isSubmitting} />
             </FieldGroup>
           </form>
