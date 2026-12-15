@@ -47,3 +47,9 @@ export async function POST(request: Request) {
     );
   }
 }
+
+/** Signs the admin out by removing the session cookie. */
+export async function DELETE() {
+  (await cookies()).delete(SESSION_COOKIE);
+  return new NextResponse(null, { status: 204 });
+}

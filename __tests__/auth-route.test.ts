@@ -1,8 +1,8 @@
 import { beforeEach, expect, test, vi } from "vitest";
-import { POST } from "@/app/api/auth/route";
+import { DELETE, POST } from "@/app/api/auth/route";
 import { ApiError, BackendRequest } from "@/lib/api-client";
 
-const cookieStore = { set: vi.fn() };
+const cookieStore = { set: vi.fn(), delete: vi.fn() };
 
 vi.mock("next/headers", () => ({ cookies: async () => cookieStore }));
 vi.mock("@/lib/api-client", async (original) => ({
@@ -60,4 +60,9 @@ test.each([
 test("rejects an invalid body without calling the backend", async () => {
   expect((await Login({ email: "nope" })).status).toBe(400);
   expect(backend).not.toHaveBeenCalled();
+});
+
+test("sign out removes the session cookie", async () => {
+  expect((await DELETE()).status).toBe(204);
+  expect(cookieStore.delete).toHaveBeenCalledWith("eleconsulit_admin");
 });
