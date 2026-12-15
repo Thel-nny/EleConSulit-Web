@@ -1,9 +1,9 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { Controller, FormProvider, useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import axios from "axios";
-import { toast } from "sonner";
 import { LoginFormValues, loginSchema } from "@/lib/validation";
 import {
   Card,
@@ -18,6 +18,7 @@ import { LoginPassword } from "./login-password";
 import { LoginButton } from "./login-button";
 
 export default function LoginCard() {
+  const router = useRouter();
   const form = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: {
@@ -31,8 +32,7 @@ export default function LoginCard() {
   async function onSubmit(data: LoginFormValues) {
     try {
       await axios.post("/api/auth", data);
-      // TODO: go to the admin home page once it exists.
-      toast.success("Signed in");
+      router.replace("/dashboard");
     } catch (error) {
       const message: unknown = axios.isAxiosError(error)
         ? error.response?.data?.message
