@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import axios from "axios";
 import {
@@ -49,14 +49,14 @@ const NAV: NavItem[] = [
 
 export function AdminSidebar() {
   const pathname = usePathname();
-  const router = useRouter();
   const [signingOut, setSigningOut] = useState(false);
 
   async function SignOut() {
     setSigningOut(true);
     try {
       await axios.delete("/api/auth");
-      router.replace("/login");
+      // Full page load: clears the kept sidebar state and any cached admin pages.
+      window.location.replace("/login");
     } catch {
       toast.error("Couldn't sign out. Please try again.");
       setSigningOut(false);
