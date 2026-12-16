@@ -35,3 +35,19 @@ export function FormatDate(value: string): string {
   const iso = value.length === 10 ? `${value}T00:00:00+08:00` : value;
   return DATE.format(new Date(iso));
 }
+
+/** "Just now", "12 min ago", "6 h 18 min ago" or "3 days ago", measured from `now`. */
+export function FormatAgo(iso: string, now: string): string {
+  const minutes = Math.floor(
+    (new Date(now).getTime() - new Date(iso).getTime()) / 60_000
+  );
+  if (minutes < 1) return "Just now";
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) {
+    const rest = minutes % 60;
+    return rest ? `${hours} h ${rest} min ago` : `${hours} h ago`;
+  }
+  const days = Math.floor(hours / 24);
+  return `${days} ${days === 1 ? "day" : "days"} ago`;
+}

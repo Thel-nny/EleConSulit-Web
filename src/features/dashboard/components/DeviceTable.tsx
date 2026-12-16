@@ -6,7 +6,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FormatDateTime } from "@/lib/FormatDate";
-import { EXPECTED_UPLOADS_PER_DAY } from "../data/MockDashboard";
+import { EXPECTED_UPLOADS_PER_DAY } from "@/lib/SampleData";
 import type { Device } from "../Types";
 import { DeviceStatusBadge } from "./DeviceStatusBadge";
 
