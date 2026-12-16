@@ -26,7 +26,7 @@ type NavItem = {
   ready: boolean;
 };
 
-// Sections from the admin use cases; only the dashboard is built so far.
+// Sections from the admin use cases; the ones marked ready are built.
 const NAV: NavItem[] = [
   {
     label: "Dashboard",
@@ -34,8 +34,8 @@ const NAV: NavItem[] = [
     icon: LayoutDashboard,
     ready: true,
   },
-  { label: "Devices", href: "/devices", icon: Cpu, ready: false },
-  { label: "Reading review", href: "/readings", icon: ScanLine, ready: false },
+  { label: "Devices", href: "/devices", icon: Cpu, ready: true },
+  { label: "Reading review", href: "/readings", icon: ScanLine, ready: true },
   { label: "Alerts", href: "/alerts", icon: BellRing, ready: false },
   { label: "Maintenance", href: "/maintenance", icon: Wrench, ready: false },
   { label: "Rate table", href: "/rates", icon: Coins, ready: false },

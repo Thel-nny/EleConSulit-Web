@@ -1,3 +1,5 @@
+import type { ValidationRule } from "@/features/readings/Types";
+
 /** Shapes for the admin dashboard. Field names follow the backend models so real data can replace the mock. */
 
 export type DeviceStatus = "ONLINE" | "WARNING" | "OFFLINE";
@@ -15,9 +17,6 @@ export type Device = {
   uploadsToday: number;
   issue?: string;
 };
-
-/** Validation rules from the reading pipeline (AD-1). */
-export type ValidationRule = "R1" | "R2" | "R3" | "R4";
 
 export type FlaggedReading = {
   id: string;
