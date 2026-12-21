@@ -27,3 +27,19 @@ export const VerifyAdmin = cache(async (): Promise<Admin> => {
   if (me.role !== "ADMIN") redirect(SESSION_EXPIRED_URL);
   return { id: me.id, email: me.email, display_name: me.display_name };
 });
+
+/** Calls the backend as the signed-in admin. Server-side only; a refused token goes back to sign-in. */
+export async function AdminRequest<T>(
+  path: string,
+  config: Parameters<typeof BackendRequest>[1] = {}
+): Promise<T> {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  if (!token) redirect("/login");
+  try {
+    return await BackendRequest<T>(path, { ...config, token });
+  } catch (error) {
+    if (error instanceof ApiError && [401, 403].includes(error.status))
+      redirect(SESSION_EXPIRED_URL);
+    throw error;
+  }
+}

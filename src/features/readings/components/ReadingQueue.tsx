@@ -7,7 +7,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FormatDateTime } from "@/lib/FormatDate";
-import { RULE_LABELS } from "../ReviewRules";
+import { FlagLabel } from "../ReviewRules";
 import type { ReviewReading } from "../Types";
 
 /** The Reading review page: every flagged reading, oldest first. */
@@ -67,14 +67,14 @@ export function ReadingQueue({ readings }: { readings: ReviewReading[] }) {
                           {reading.propertyName} · {reading.roomName}
                         </p>
                         <p className="text-xs text-slate-500">
-                          {reading.deviceSerial}
+                          {reading.deviceSerial ?? "No device"}
                         </p>
                       </td>
                       <td className="px-4 py-3 whitespace-nowrap text-slate-700">
                         {FormatDateTime(reading.capturedAt)}
                       </td>
                       <td className="px-4 py-3 text-amber-800">
-                        {reading.failedRule}: {RULE_LABELS[reading.failedRule]}
+                        {FlagLabel(reading)}
                       </td>
                       <td className="px-4 py-3 text-right tabular-nums">
                         <span className="font-semibold text-slate-900">
@@ -85,10 +85,12 @@ export function ReadingQueue({ readings }: { readings: ReviewReading[] }) {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right text-slate-700 tabular-nums">
-                        {reading.previousValidKwh}
+                        {reading.previousValidKwh ?? "—"}
                       </td>
                       <td className="px-4 py-3 text-right text-slate-700 tabular-nums">
-                        {reading.confidence}%
+                        {reading.confidence === null
+                          ? "—"
+                          : `${reading.confidence}%`}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <Link

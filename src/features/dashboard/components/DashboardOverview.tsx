@@ -1,65 +1,99 @@
-import { FormatDateTime } from "@/lib/FormatDate";
-import {
-  EXPECTED_UPLOADS_PER_DAY,
-  MOCK_ALERTS,
-  MOCK_AS_OF,
-  MOCK_DEVICES,
-  MOCK_FLAGGED_READINGS,
-  MOCK_REFERENCE_RATE,
-} from "../data/MockDashboard";
+import { GetDevices } from "@/features/devices/api/AdminDevices";
+import { GetConnectionState } from "@/features/devices/DeviceHealth";
+import type { DeviceHealth } from "@/features/devices/Types";
+import { GetFlaggedReadings } from "@/features/readings/api/AdminReadings";
+import { FormatAgo, FormatDateTime } from "@/lib/FormatDate";
+import { GetCurrentRate } from "../api/AdminRates";
+import type { Device } from "../Types";
 import { AlertList } from "./AlertList";
 import { DeviceTable } from "./DeviceTable";
 import { RateCard } from "./RateCard";
 import { ReviewQueue } from "./ReviewQueue";
 import { STAT_ICONS, StatCards, type Stat } from "./StatCards";
 
+function ToDashboardDevice(device: DeviceHealth, now: string): Device {
+  const state = GetConnectionState(device, now);
+  const lastSeenAt = device.lastUploadAt ?? device.lastHeartbeatAt;
+  return {
+    id: device.id,
+    serialNumber: device.serialNumber,
+    propertyName: device.propertyName,
+    roomName: device.roomName,
+    status:
+      state === "OFFLINE"
+        ? "OFFLINE"
+        : state === "ONLINE" && !device.keyRevoked
+          ? "ONLINE"
+          : "WARNING",
+    lastSeenAt,
+    firmwareVersion: device.firmwareVersion,
+    uploadsToday: device.uploadsToday,
+    issue: device.keyRevoked
+      ? "Key revoked"
+      : state === "OFFLINE"
+        ? lastSeenAt
+          ? `No contact for ${FormatAgo(lastSeenAt, now).replace(" ago", "")}`
+          : "Never connected"
+        : state === "MISSING_UPLOADS"
+          ? "Missing uploads"
+          : undefined,
+  };
+}
+
 /** The admin's home page: device health, readings to review, alerts and the reference rate. */
-export function DashboardOverview() {
-  const devices = MOCK_DEVICES;
+export async function DashboardOverview() {
+  const [readings, deviceHealth, rate] = await Promise.all([
+    GetFlaggedReadings(),
+    GetDevices(),
+    GetCurrentRate(),
+  ]);
+  const now = new Date().toISOString();
+  const devices = deviceHealth.map((d) => ToDashboardDevice(d, now));
   const online = devices.filter((d) => d.status === "ONLINE").length;
   const offline = devices.filter((d) => d.status === "OFFLINE").length;
-  const critical = MOCK_ALERTS.filter((a) => a.severity === "CRITICAL").length;
-  const received = devices.reduce((sum, d) => sum + d.uploadsToday, 0);
-  // Captures expected so far today, based on the time the data describes.
-  const asOf = new Date(MOCK_AS_OF);
-  const slotsSoFar =
-    Math.floor(
-      ((asOf.getUTCHours() + 8) % 24) * 2 + asOf.getUTCMinutes() / 30
-    ) + 1;
-  const expected =
-    devices.length * Math.min(slotsSoFar, EXPECTED_UPLOADS_PER_DAY);
 
   const stats: Stat[] = [
     {
       label: "Devices online",
       value: `${online} / ${devices.length}`,
       detail:
-        offline > 0
-          ? `${offline} offline, ${devices.length - online - offline} need a check`
-          : "All devices reporting",
+        devices.length === 0
+          ? "No devices registered yet"
+          : offline > 0
+            ? `${offline} offline, ${devices.length - online - offline} need a check`
+            : online < devices.length
+              ? `${devices.length - online} need a check`
+              : "All devices reporting",
       icon: STAT_ICONS.devices,
-      tone: offline > 0 ? "bad" : online < devices.length ? "warn" : "good",
+      tone:
+        devices.length === 0
+          ? "neutral"
+          : offline > 0
+            ? "bad"
+            : online < devices.length
+              ? "warn"
+              : "good",
     },
     {
       label: "Readings to review",
-      value: String(MOCK_FLAGGED_READINGS.length),
+      value: String(readings.length),
       detail: "Flagged by the validation rules",
       icon: STAT_ICONS.review,
-      tone: MOCK_FLAGGED_READINGS.length > 0 ? "warn" : "good",
+      tone: readings.length > 0 ? "warn" : "good",
     },
     {
       label: "Open alerts",
-      value: String(MOCK_ALERTS.length),
-      detail: `${critical} critical`,
+      value: "—",
+      detail: "Not tracked by the backend yet",
       icon: STAT_ICONS.alerts,
-      tone: critical > 0 ? "bad" : MOCK_ALERTS.length > 0 ? "warn" : "good",
+      tone: "neutral",
     },
     {
       label: "Uploads today",
-      value: `${Math.round((received / expected) * 100)}%`,
-      detail: `${received} of ${expected} expected so far`,
+      value: "—",
+      detail: "Not counted by the backend yet",
       icon: STAT_ICONS.uploads,
-      tone: received / expected >= 0.95 ? "good" : "warn",
+      tone: "neutral",
     },
   ];
 
@@ -70,7 +104,7 @@ export function DashboardOverview() {
           Dashboard
         </h1>
         <p className="text-sm text-slate-500">
-          System status as of {FormatDateTime(MOCK_AS_OF)}
+          System status as of {FormatDateTime(now)}
         </p>
       </header>
 
@@ -78,11 +112,14 @@ export function DashboardOverview() {
 
       <div className="grid gap-6 xl:grid-cols-3">
         <div className="xl:col-span-2">
-          <ReviewQueue readings={MOCK_FLAGGED_READINGS} />
+          <ReviewQueue readings={readings} />
         </div>
         <div className="space-y-6">
-          <AlertList alerts={MOCK_ALERTS} />
-          <RateCard rate={MOCK_REFERENCE_RATE} />
+          <AlertList
+            alerts={[]}
+            emptyText="Device alerts aren't tracked by the backend yet."
+          />
+          <RateCard rate={rate} />
         </div>
       </div>
 

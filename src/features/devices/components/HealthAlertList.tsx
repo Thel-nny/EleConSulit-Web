@@ -13,9 +13,11 @@ import { ALERT_TYPE_LABELS, HealthAlertIcon } from "./HealthAlertIcon";
 export function HealthAlertList({
   alerts,
   devices,
+  emptyText = "No open alerts.",
 }: {
   alerts: HealthAlert[];
   devices: DeviceHealth[];
+  emptyText?: string;
 }) {
   return (
     <Card className="bg-white">
@@ -27,9 +29,7 @@ export function HealthAlertList({
       </CardHeader>
       <CardContent>
         {alerts.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500">
-            No open alerts.
-          </p>
+          <p className="py-6 text-center text-sm text-slate-500">{emptyText}</p>
         ) : (
           <ul className="grid gap-3 md:grid-cols-2">
             {alerts.map((alert) => {
@@ -49,7 +49,13 @@ export function HealthAlertList({
                     </p>
                     <p className="text-xs text-slate-500">
                       {device
-                        ? `${device.serialNumber} · ${device.propertyName} · ${device.roomName}`
+                        ? [
+                            device.serialNumber,
+                            device.propertyName,
+                            device.roomName,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")
                         : "Unknown device"}
                     </p>
                     <p className="text-xs text-slate-400">

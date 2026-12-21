@@ -1,35 +1,20 @@
-import type { ValidationRule } from "@/features/readings/Types";
-
-/** Shapes for the admin dashboard. Field names follow the backend models so real data can replace the mock. */
+/** Shapes for the admin dashboard, built from the admin endpoints. */
 
 export type DeviceStatus = "ONLINE" | "WARNING" | "OFFLINE";
 
 export type Device = {
   id: string;
   serialNumber: string;
-  propertyName: string;
-  roomName: string;
+  /** Null while the device isn't paired with a room. */
+  propertyName: string | null;
+  roomName: string | null;
   status: DeviceStatus;
-  /** Last successful image upload, ISO 8601. */
-  lastSeenAt: string;
-  firmwareVersion: string;
-  /** Uploads received today; the device captures every 30 minutes. */
-  uploadsToday: number;
+  /** Last contact or upload, ISO 8601; null if the device has never been heard from. */
+  lastSeenAt: string | null;
+  firmwareVersion: string | null;
+  /** Null until the backend counts uploads per day. */
+  uploadsToday: number | null;
   issue?: string;
-};
-
-export type FlaggedReading = {
-  id: string;
-  propertyName: string;
-  roomName: string;
-  deviceSerial: string;
-  capturedAt: string;
-  /** What OCR read; null when nothing could be read. Never shown as confirmed. */
-  ocrKwh: string | null;
-  previousValidKwh: string;
-  /** OCR confidence, 0 to 100. */
-  confidence: number;
-  failedRule: ValidationRule;
 };
 
 export type AlertSeverity = "CRITICAL" | "WARNING";

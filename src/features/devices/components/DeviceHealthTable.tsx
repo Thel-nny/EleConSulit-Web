@@ -6,9 +6,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FormatAgo, FormatDateTime } from "@/lib/FormatDate";
-import { EXPECTED_UPLOADS_PER_DAY } from "@/lib/SampleData";
 import { cn } from "@/lib/utils";
-import { GetConnectionState } from "../DeviceHealth";
+import { EXPECTED_UPLOADS_PER_DAY, GetConnectionState } from "../DeviceHealth";
 import type { DeviceHealth, HealthAlert, Reported } from "../Types";
 import { ConnectionBadge } from "./ConnectionBadge";
 import { ALERT_TYPE_LABELS } from "./HealthAlertIcon";
@@ -95,14 +94,25 @@ export function DeviceHealthTable({
                         {device.serialNumber}
                       </p>
                       <p className="text-xs text-slate-500">
-                        Firmware {device.firmwareVersion}
+                        Firmware {device.firmwareVersion ?? "unknown"}
                       </p>
+                      {device.keyRevoked ? (
+                        <p className="text-xs font-medium text-red-700">
+                          Key revoked
+                        </p>
+                      ) : null}
                     </td>
                     <td className="px-4 py-3">
-                      <p className="text-slate-900">{device.roomName}</p>
-                      <p className="text-xs text-slate-500">
-                        {device.propertyName}
-                      </p>
+                      {device.roomName ? (
+                        <>
+                          <p className="text-slate-900">{device.roomName}</p>
+                          <p className="text-xs text-slate-500">
+                            {device.propertyName}
+                          </p>
+                        </>
+                      ) : (
+                        <span className="text-slate-400">Not paired</span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <ConnectionBadge state={state} />
@@ -132,10 +142,16 @@ export function DeviceHealthTable({
                           <p className="text-slate-900">
                             {FormatDateTime(device.lastUploadAt)}
                           </p>
-                          <p className="text-xs text-slate-500">
-                            {device.uploadsToday} / {EXPECTED_UPLOADS_PER_DAY}{" "}
-                            today
-                          </p>
+                          {device.uploadsToday !== null ? (
+                            <p className="text-xs text-slate-500">
+                              {device.uploadsToday} / {EXPECTED_UPLOADS_PER_DAY}{" "}
+                              today
+                            </p>
+                          ) : (
+                            <p className="text-xs text-slate-500">
+                              {FormatAgo(device.lastUploadAt, asOf)}
+                            </p>
+                          )}
                         </>
                       ) : (
                         <span className="text-slate-400">Never</span>

@@ -7,14 +7,8 @@ import {
 } from "@/components/ui/card";
 import { FormatDateTime } from "@/lib/FormatDate";
 import { cn } from "@/lib/utils";
-import type { HistoryEntry, ReadingSource } from "../Types";
+import type { HistoryEntry } from "../Types";
 import { ReadingStatusBadge } from "./ReadingStatusBadge";
-
-const SOURCE_LABELS: Record<ReadingSource, string> = {
-  DEVICE: "Camera",
-  FALLBACK_PHOTO: "Landlord photo",
-  MANUAL: "Typed in",
-};
 
 /** Recent readings of the same submeter, newest first. */
 export function ReadingHistory({
@@ -39,7 +33,6 @@ export function ReadingHistory({
               <th className="px-4 py-2 font-medium">Captured</th>
               <th className="px-4 py-2 text-right font-medium">kWh</th>
               <th className="px-4 py-2 font-medium">Status</th>
-              <th className="px-4 py-2 font-medium">Source</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
@@ -62,9 +55,6 @@ export function ReadingHistory({
                 </td>
                 <td className="px-4 py-2">
                   <ReadingStatusBadge status={entry.status} />
-                </td>
-                <td className="px-4 py-2 text-slate-500">
-                  {SOURCE_LABELS[entry.source]}
                 </td>
               </tr>
             ))}

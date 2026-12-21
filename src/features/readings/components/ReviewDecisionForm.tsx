@@ -18,13 +18,12 @@ import { FieldError } from "@/components/ui/field";
 import { cn } from "@/lib/utils";
 import { SubmitReview } from "../api/SubmitReview";
 import {
-  GetReviewOutcome,
   MakeReviewSchema,
   type ReviewFormOutput,
   type ReviewFormValues,
-  type ReviewOutcome,
 } from "../ReviewRules";
-import type { ReviewDecision, ReviewReading } from "../Types";
+import type { ReviewDecision, ReviewReading, ReviewResult } from "../Types";
+import { ReadingStatusBadge } from "./ReadingStatusBadge";
 
 const OPTIONS: { value: ReviewDecision; label: string; hint: string }[] = [
   { value: "APPROVE", label: "Approve", hint: "The OCR value is right" },
@@ -35,9 +34,9 @@ const OPTIONS: { value: ReviewDecision; label: string; hint: string }[] = [
 /** What saving each decision will do, shown before the admin saves. */
 const EFFECTS: Record<ReviewDecision, string> = {
   APPROVE:
-    "The reading becomes Verified. Usage, the forecast and unsent draft bills are recalculated.",
+    "The reading becomes Accepted and counts toward usage. The forecast and unsent draft bills will use it once they're calculated.",
   CORRECT:
-    "The corrected value becomes Verified. The OCR value is kept in the audit record. Usage, the forecast and unsent draft bills are recalculated.",
+    "The corrected value becomes Accepted and counts toward usage. The OCR value is kept in the audit record.",
   REJECT:
     "The reading is left out and the previous valid reading stays the baseline.",
 };
@@ -52,18 +51,47 @@ export function ReviewDecisionForm({ reading }: { reading: ReviewReading }) {
     resolver: zodResolver(schema),
     defaultValues: { decision: undefined, correctedKwh: "", reason: "" },
   });
-  const [outcome, setOutcome] = useState<ReviewOutcome | null>(null);
+  const [outcome, setOutcome] = useState<ReviewResult | null>(null);
   const decision = useWatch({ control: form.control, name: "decision" });
   const reason = useWatch({ control: form.control, name: "reason" }) ?? "";
   const { errors, isSubmitting } = form.formState;
 
   async function OnSubmit(values: ReviewFormOutput) {
     try {
-      await SubmitReview(reading.id, values);
-      setOutcome(GetReviewOutcome(reading, values));
-    } catch {
-      toast.error("Couldn't save the decision. Please try again.");
+      setOutcome(await SubmitReview(reading.id, values));
+    } catch (error) {
+      toast.error(
+        error instanceof Error
+          ? error.message
+          : "Couldn't save the decision. Please try again."
+      );
     }
+  }
+
+  // Someone may have reviewed it already, or it may never have been flagged.
+  if (!outcome && reading.status !== "FLAGGED") {
+    return (
+      <Card className="bg-white">
+        <CardContent className="space-y-3 py-2">
+          <div className="flex items-center gap-2">
+            <p className="font-semibold text-slate-900">
+              Not waiting for review
+            </p>
+            <ReadingStatusBadge status={reading.status} />
+          </div>
+          <p className="text-sm text-slate-600">
+            Only flagged readings can be approved, corrected or rejected. Past
+            decisions are in the activity log.
+          </p>
+          <Link
+            href="/readings"
+            className="inline-block text-sm font-medium text-teal-700 hover:underline"
+          >
+            Back to the review list
+          </Link>
+        </CardContent>
+      </Card>
+    );
   }
 
   if (outcome) {
@@ -81,17 +109,16 @@ export function ReviewDecisionForm({ reading }: { reading: ReviewReading }) {
             />
             <p className="font-semibold text-slate-900">
               {rejected
-                ? `Rejected. The baseline stays at ${outcome.kwh} kWh.`
-                : `Verified at ${outcome.kwh} kWh.`}
+                ? outcome.previousValidKwh
+                  ? `Rejected. The baseline stays at ${outcome.previousValidKwh} kWh.`
+                  : "Rejected. There's no earlier valid reading yet."
+                : `Accepted at ${outcome.kwh} kWh.`}
             </p>
           </div>
           <p className="text-sm text-slate-600">
             The original OCR value ({reading.ocrKwh ?? "none"}), your decision
             and your reason go into the audit record, which can&apos;t be
             edited. Sent and paid bills are not changed.
-          </p>
-          <p className="text-xs text-amber-700">
-            Sample data: this decision isn&apos;t saved to the backend yet.
           </p>
           <Link
             href="/readings"
@@ -165,7 +192,7 @@ export function ReviewDecisionForm({ reading }: { reading: ReviewReading }) {
                 id="correctedKwh"
                 inputMode="decimal"
                 autoComplete="off"
-                placeholder={reading.previousValidKwh}
+                placeholder={reading.previousValidKwh ?? undefined}
                 disabled={isSubmitting}
                 aria-invalid={errors.correctedKwh ? true : undefined}
                 className="h-9 w-48 rounded-lg border border-input px-2.5 text-sm tabular-nums outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive"

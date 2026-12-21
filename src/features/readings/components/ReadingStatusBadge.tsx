@@ -2,8 +2,8 @@ import { cn } from "@/lib/utils";
 import type { ReadingStatus } from "../Types";
 
 const STYLE: Record<ReadingStatus, { label: string; className: string }> = {
-  VALID: { label: "Valid", className: "bg-emerald-50 text-emerald-700" },
-  VERIFIED: { label: "Verified", className: "bg-teal-50 text-teal-800" },
+  PENDING: { label: "Pending", className: "bg-slate-100 text-slate-600" },
+  ACCEPTED: { label: "Accepted", className: "bg-emerald-50 text-emerald-700" },
   FLAGGED: { label: "Flagged", className: "bg-amber-50 text-amber-800" },
   REJECTED: { label: "Rejected", className: "bg-red-50 text-red-700" },
 };

@@ -8,11 +8,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FormatDateTime } from "@/lib/FormatDate";
-import { RULE_LABELS } from "@/features/readings/ReviewRules";
-import type { FlaggedReading } from "../Types";
+import { FlagLabel } from "@/features/readings/ReviewRules";
+import type { ReviewReading } from "@/features/readings/Types";
 
 /** Flagged readings waiting for an admin to accept, correct or reject. */
-export function ReviewQueue({ readings }: { readings: FlaggedReading[] }) {
+export function ReviewQueue({ readings }: { readings: ReviewReading[] }) {
   return (
     <Card className="bg-white">
       <CardHeader>
@@ -49,11 +49,11 @@ export function ReviewQueue({ readings }: { readings: FlaggedReading[] }) {
                       {reading.propertyName} · {reading.roomName}
                     </p>
                     <p className="text-xs text-slate-500">
-                      {reading.deviceSerial} ·{" "}
+                      {reading.deviceSerial ?? "No device"} ·{" "}
                       {FormatDateTime(reading.capturedAt)}
                     </p>
                     <p className="mt-1 text-xs font-medium text-amber-800">
-                      {reading.failedRule}: {RULE_LABELS[reading.failedRule]}
+                      {FlagLabel(reading)}
                     </p>
                   </div>
 
@@ -68,10 +68,12 @@ export function ReviewQueue({ readings }: { readings: FlaggedReading[] }) {
                       </span>
                     </dd>
                     <dd className="text-slate-700 tabular-nums">
-                      {reading.previousValidKwh}
+                      {reading.previousValidKwh ?? "—"}
                     </dd>
                     <dd className="text-slate-700 tabular-nums">
-                      {reading.confidence}%
+                      {reading.confidence === null
+                        ? "—"
+                        : `${reading.confidence}%`}
                     </dd>
                   </dl>
                   <ChevronRight className="size-4 shrink-0 text-slate-400" />
