@@ -11,7 +11,13 @@ import { cn } from "@/lib/utils";
 import type { DeviceAlert } from "../Types";
 
 /** Open device alerts: offline devices, failed uploads, obstruction or repositioning. */
-export function AlertList({ alerts }: { alerts: DeviceAlert[] }) {
+export function AlertList({
+  alerts,
+  emptyText = "No open alerts.",
+}: {
+  alerts: DeviceAlert[];
+  emptyText?: string;
+}) {
   return (
     <Card className="bg-white">
       <CardHeader>
@@ -22,9 +28,7 @@ export function AlertList({ alerts }: { alerts: DeviceAlert[] }) {
       </CardHeader>
       <CardContent>
         {alerts.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500">
-            No open alerts.
-          </p>
+          <p className="py-6 text-center text-sm text-slate-500">{emptyText}</p>
         ) : (
           <ul className="space-y-3">
             {alerts.map((alert) => {

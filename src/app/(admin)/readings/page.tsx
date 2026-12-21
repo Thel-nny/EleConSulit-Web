@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { AdminOnly } from "@/components/layout/AdminOnly";
+import { GetFlaggedReadings } from "@/features/readings/api/AdminReadings";
 import { ReadingQueue } from "@/features/readings/components/ReadingQueue";
-import { MOCK_REVIEW_READINGS } from "@/features/readings/data/MockReadings";
 
 export const metadata: Metadata = {
   title: "Reading review · EleConSulit Admin",
@@ -10,7 +10,11 @@ export const metadata: Metadata = {
 export default function ReadingsPage() {
   return (
     <AdminOnly>
-      <ReadingQueue readings={MOCK_REVIEW_READINGS} />
+      <ReadingsLoader />
     </AdminOnly>
   );
+}
+
+async function ReadingsLoader() {
+  return <ReadingQueue readings={await GetFlaggedReadings()} />;
 }

@@ -1,5 +1,8 @@
 import type { ConnectionState, DeviceHealth } from "./Types";
 
+/** One capture every 30 minutes. */
+export const EXPECTED_UPLOADS_PER_DAY = 48;
+
 /** No heartbeat for this long means the device is offline. */
 export const HEARTBEAT_LIMIT_MINUTES = 60;
 

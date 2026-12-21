@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { FormatDateTime } from "@/lib/FormatDate";
-import type { ReadingStatus, ReviewReading, ValidationRule } from "./Types";
+import type { ReviewReading, ValidationRule } from "./Types";
 
 /** What each validation rule means when it fails. */
 export const RULE_LABELS: Record<ValidationRule, string> = {
@@ -10,18 +10,35 @@ export const RULE_LABELS: Record<ValidationRule, string> = {
   R4: "Low OCR confidence",
 };
 
+/** Short label for why a reading was flagged, like "R2: Lower than the previous reading". */
+export function FlagLabel(reading: ReviewReading): string {
+  if (reading.failedRule)
+    return `${reading.failedRule}: ${RULE_LABELS[reading.failedRule]}`;
+  return reading.flagReason ?? "Flagged for review";
+}
+
 /** Explains in one sentence why this reading was flagged. */
 export function DescribeFlag(reading: ReviewReading): string {
-  const previous = `${reading.previousValidKwh} kWh at ${FormatDateTime(reading.previousValidAt)}`;
+  const previous =
+    reading.previousValidKwh && reading.previousValidAt
+      ? `${reading.previousValidKwh} kWh at ${FormatDateTime(reading.previousValidAt)}`
+      : "the previous valid reading";
+  const ocr = reading.ocrKwh ?? "nothing";
   switch (reading.failedRule) {
     case "R1":
-      return `OCR read ${reading.ocrKwh ?? "nothing"}, but this meter shows ${reading.meterDigits} whole-number digits.`;
+      return reading.meterDigits
+        ? `OCR read ${ocr}, but this meter shows ${reading.meterDigits} whole-number digits.`
+        : `OCR read ${ocr}, which has the wrong number of digits for this meter.`;
     case "R2":
-      return `OCR read ${reading.ocrKwh}, which is lower than the previous valid reading of ${previous}.`;
+      return `OCR read ${ocr}, which is lower than ${previous}.`;
     case "R3":
-      return `OCR read ${reading.ocrKwh}. The jump from ${previous} is more than the room's maximum load allows.`;
+      return `OCR read ${ocr}. The jump from ${previous} is more than the room's maximum load allows.`;
     case "R4":
-      return `OCR confidence was ${reading.confidence}%, below the review threshold.`;
+      return reading.confidence === null
+        ? "OCR confidence was below the review threshold."
+        : `OCR confidence was ${reading.confidence}%, below the review threshold.`;
+    default:
+      return reading.flagReason ?? "This reading failed a validation check.";
   }
 }
 
@@ -61,25 +78,3 @@ export function MakeReviewSchema(canApprove: boolean) {
 
 export type ReviewFormValues = z.input<ReturnType<typeof MakeReviewSchema>>;
 export type ReviewFormOutput = z.output<ReturnType<typeof MakeReviewSchema>>;
-
-export type ReviewOutcome = {
-  status: Extract<ReadingStatus, "VERIFIED" | "REJECTED">;
-  /** The value that now counts; for a rejection, the baseline that stays. */
-  kwh: string;
-};
-
-/** What a decision does to the reading. */
-export function GetReviewOutcome(
-  reading: ReviewReading,
-  values: ReviewFormOutput
-): ReviewOutcome {
-  if (values.decision === "REJECT")
-    return { status: "REJECTED", kwh: reading.previousValidKwh };
-  return {
-    status: "VERIFIED",
-    kwh:
-      values.decision === "CORRECT"
-        ? values.correctedKwh
-        : (reading.ocrKwh ?? ""),
-  };
-}
