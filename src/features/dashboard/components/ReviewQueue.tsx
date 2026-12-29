@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { Camera, ChevronRight } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -8,15 +7,31 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { FormatDateTime } from "@/lib/FormatDate";
-import { FlagLabel } from "@/features/readings/ReviewRules";
+import { cn } from "@/lib/utils";
+import {
+  ConfidenceText,
+  RuleBadge,
+} from "@/features/readings/components/ReadingCells";
 import type { ReviewReading } from "@/features/readings/Types";
 
-/** Flagged readings waiting for an admin to accept, correct or reject. */
-export function ReviewQueue({ readings }: { readings: ReviewReading[] }) {
+/** How many flagged readings the dashboard shows; the rest are on the Reading review page. */
+const SHOWN = 5;
+
+/** The oldest flagged readings waiting for an admin to accept, correct or reject. */
+export function ReviewQueue({
+  readings,
+  className,
+}: {
+  readings: ReviewReading[];
+  className?: string;
+}) {
+  const oldest = [...readings]
+    .sort((a, b) => a.capturedAt.localeCompare(b.capturedAt))
+    .slice(0, SHOWN);
   return (
-    <Card className="bg-white">
+    <Card className={cn("gap-5 bg-white", className)}>
       <CardHeader>
-        <CardTitle className="font-semibold">
+        <CardTitle className="text-base font-semibold">
           Readings waiting for review
         </CardTitle>
         <CardDescription>
@@ -24,63 +39,72 @@ export function ReviewQueue({ readings }: { readings: ReviewReading[] }) {
           reviewed.
         </CardDescription>
       </CardHeader>
-      <CardContent>
+      <CardContent className="flex flex-1 flex-col gap-4 px-0">
         {readings.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500">
+          <p className="py-4 text-center text-base text-slate-500">
             No readings to review.
           </p>
         ) : (
-          <ul className="divide-y divide-slate-100">
-            {readings.map((reading) => (
-              <li key={reading.id}>
-                <Link
-                  href={`/readings/${reading.id}`}
-                  className="-mx-2 flex items-center gap-4 rounded-lg px-2 py-3 transition hover:bg-slate-50"
-                >
-                  <div
-                    className="flex size-12 shrink-0 items-center justify-center rounded-lg bg-slate-100 text-slate-400"
-                    title="Meter image"
-                  >
-                    <Camera className="size-5" />
-                  </div>
-
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate font-medium text-slate-900">
-                      {reading.propertyName} · {reading.roomName}
-                    </p>
-                    <p className="text-xs text-slate-500">
-                      {reading.deviceSerial ?? "No device"} ·{" "}
-                      {FormatDateTime(reading.capturedAt)}
-                    </p>
-                    <p className="mt-1 text-xs font-medium text-amber-800">
-                      {FlagLabel(reading)}
-                    </p>
-                  </div>
-
-                  <dl className="grid shrink-0 grid-cols-3 gap-x-5 text-right text-xs">
-                    <dt className="text-slate-500">OCR read</dt>
-                    <dt className="text-slate-500">Previous</dt>
-                    <dt className="text-slate-500">Confidence</dt>
-                    <dd className="font-semibold text-slate-900 tabular-nums">
-                      {reading.ocrKwh ?? "—"}
-                      <span className="block text-[10px] font-normal text-amber-700">
-                        unconfirmed
-                      </span>
-                    </dd>
-                    <dd className="text-slate-700 tabular-nums">
-                      {reading.previousValidKwh ?? "—"}
-                    </dd>
-                    <dd className="text-slate-700 tabular-nums">
-                      {reading.confidence === null
-                        ? "—"
-                        : `${reading.confidence}%`}
-                    </dd>
-                  </dl>
-                  <ChevronRight className="size-4 shrink-0 text-slate-400" />
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-base">
+                <thead>
+                  <tr className="border-y border-slate-100 bg-slate-50/60 text-left text-sm whitespace-nowrap text-slate-500">
+                    <th className="px-4 py-2.5 font-medium">Location</th>
+                    <th className="px-4 py-2.5 font-medium">Rule</th>
+                    <th className="px-4 py-2.5 text-right font-medium">
+                      OCR read
+                    </th>
+                    <th className="px-4 py-2.5 text-right font-medium">
+                      Confidence
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {oldest.map((reading) => (
+                    <tr
+                      key={reading.id}
+                      className="relative transition hover:bg-slate-50"
+                    >
+                      <td className="px-4 py-3 whitespace-nowrap">
+                        {/* The link covers the whole row. */}
+                        <Link
+                          href={`/readings/${reading.id}`}
+                          className="font-medium text-slate-900 after:absolute after:inset-0"
+                        >
+                          {reading.propertyName} · {reading.roomName}
+                        </Link>
+                        <p className="mt-0.5 text-sm text-slate-500">
+                          {reading.deviceSerial ?? "No device"} ·{" "}
+                          {FormatDateTime(reading.capturedAt)}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3">
+                        <RuleBadge reading={reading} wrap />
+                      </td>
+                      <td className="px-4 py-3 text-right font-semibold text-slate-900 tabular-nums">
+                        {reading.ocrKwh ?? "—"}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <ConfidenceText confidence={reading.confidence} />
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-auto px-4 text-sm text-slate-500">
+              OCR values are unconfirmed until reviewed.{" "}
+              <Link
+                href="/readings"
+                className="font-medium text-teal-700 hover:underline"
+              >
+                {readings.length > SHOWN
+                  ? `View all ${readings.length}`
+                  : "Open reading review"}
+              </Link>
+            </p>
+          </>
         )}
       </CardContent>
     </Card>

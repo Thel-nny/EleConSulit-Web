@@ -14,21 +14,25 @@ import type { DeviceAlert } from "../Types";
 export function AlertList({
   alerts,
   emptyText = "No open alerts.",
+  className,
 }: {
   alerts: DeviceAlert[];
   emptyText?: string;
+  className?: string;
 }) {
   return (
-    <Card className="bg-white">
+    <Card className={cn("bg-white", className)}>
       <CardHeader>
-        <CardTitle className="font-semibold">Open alerts</CardTitle>
+        <CardTitle className="text-base font-semibold">Open alerts</CardTitle>
         <CardDescription>
           Resolved once maintenance is recorded.
         </CardDescription>
       </CardHeader>
       <CardContent>
         {alerts.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500">{emptyText}</p>
+          <p className="py-4 text-center text-base text-slate-500">
+            {emptyText}
+          </p>
         ) : (
           <ul className="space-y-3">
             {alerts.map((alert) => {
@@ -48,10 +52,10 @@ export function AlertList({
                   </span>
                   <div className="min-w-0">
                     <p className="font-medium text-slate-900">{alert.title}</p>
-                    <p className="text-xs text-slate-500">
+                    <p className="mt-0.5 text-sm text-slate-500">
                       {alert.deviceSerial} · {alert.location}
                     </p>
-                    <p className="text-xs text-slate-400">
+                    <p className="text-sm text-slate-400">
                       Since {FormatDateTime(alert.raisedAt)}
                     </p>
                   </div>

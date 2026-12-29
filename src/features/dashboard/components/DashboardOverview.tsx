@@ -1,56 +1,29 @@
 import { GetDevices } from "@/features/devices/api/AdminDevices";
 import { GetConnectionState } from "@/features/devices/DeviceHealth";
-import type { DeviceHealth } from "@/features/devices/Types";
+import { GetCurrentRate } from "@/features/rates/api/AdminRates";
 import { GetFlaggedReadings } from "@/features/readings/api/AdminReadings";
-import { FormatAgo, FormatDateTime } from "@/lib/FormatDate";
-import { GetCurrentRate } from "../api/AdminRates";
-import type { Device } from "../Types";
+import { FormatDateTime } from "@/lib/FormatDate";
 import { AlertList } from "./AlertList";
-import { DeviceTable } from "./DeviceTable";
+import { DeviceSummary } from "./DeviceSummary";
 import { RateCard } from "./RateCard";
 import { ReviewQueue } from "./ReviewQueue";
 import { STAT_ICONS, StatCards, type Stat } from "./StatCards";
 
-function ToDashboardDevice(device: DeviceHealth, now: string): Device {
-  const state = GetConnectionState(device, now);
-  const lastSeenAt = device.lastUploadAt ?? device.lastHeartbeatAt;
-  return {
-    id: device.id,
-    serialNumber: device.serialNumber,
-    propertyName: device.propertyName,
-    roomName: device.roomName,
-    status:
-      state === "OFFLINE"
-        ? "OFFLINE"
-        : state === "ONLINE" && !device.keyRevoked
-          ? "ONLINE"
-          : "WARNING",
-    lastSeenAt,
-    firmwareVersion: device.firmwareVersion,
-    uploadsToday: device.uploadsToday,
-    issue: device.keyRevoked
-      ? "Key revoked"
-      : state === "OFFLINE"
-        ? lastSeenAt
-          ? `No contact for ${FormatAgo(lastSeenAt, now).replace(" ago", "")}`
-          : "Never connected"
-        : state === "MISSING_UPLOADS"
-          ? "Missing uploads"
-          : undefined,
-  };
-}
-
-/** The admin's home page: device health, readings to review, alerts and the reference rate. */
+/** The admin's home page: headline numbers, readings to review, a device summary, alerts and the reference rate. */
 export async function DashboardOverview() {
-  const [readings, deviceHealth, rate] = await Promise.all([
+  const [readings, devices, rate] = await Promise.all([
     GetFlaggedReadings(),
     GetDevices(),
     GetCurrentRate(),
   ]);
   const now = new Date().toISOString();
-  const devices = deviceHealth.map((d) => ToDashboardDevice(d, now));
-  const online = devices.filter((d) => d.status === "ONLINE").length;
-  const offline = devices.filter((d) => d.status === "OFFLINE").length;
+  const states = devices.map((d) => GetConnectionState(d, now));
+  const offline = states.filter((s) => s === "OFFLINE").length;
+  // Online only counts devices that are reporting and still have a valid key.
+  const online = devices.filter(
+    (d, i) => states[i] === "ONLINE" && !d.keyRevoked
+  ).length;
+  const needCheck = devices.length - online - offline;
 
   const stats: Stat[] = [
     {
@@ -60,9 +33,9 @@ export async function DashboardOverview() {
         devices.length === 0
           ? "No devices registered yet"
           : offline > 0
-            ? `${offline} offline, ${devices.length - online - offline} need a check`
-            : online < devices.length
-              ? `${devices.length - online} need a check`
+            ? `${offline} offline${needCheck > 0 ? `, ${needCheck} need a check` : ""}`
+            : needCheck > 0
+              ? `${needCheck} need a check`
               : "All devices reporting",
       icon: STAT_ICONS.devices,
       tone:
@@ -70,7 +43,7 @@ export async function DashboardOverview() {
           ? "neutral"
           : offline > 0
             ? "bad"
-            : online < devices.length
+            : needCheck > 0
               ? "warn"
               : "good",
     },
@@ -99,7 +72,7 @@ export async function DashboardOverview() {
 
   return (
     <div className="space-y-6">
-      <header>
+      <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Dashboard
         </h1>
@@ -110,20 +83,17 @@ export async function DashboardOverview() {
 
       <StatCards stats={stats} />
 
+      {/* Cards in the same row stretch to the same height, so no column is left with empty space. */}
       <div className="grid gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <ReviewQueue readings={readings} />
-        </div>
-        <div className="space-y-6">
-          <AlertList
-            alerts={[]}
-            emptyText="Device alerts aren't tracked by the backend yet."
-          />
-          <RateCard rate={rate} />
-        </div>
+        <ReviewQueue readings={readings} className="xl:col-span-2" />
+        <DeviceSummary devices={devices} now={now} />
+        <AlertList
+          alerts={[]}
+          emptyText="Device alerts aren't tracked by the backend yet."
+          className="xl:col-span-2"
+        />
+        <RateCard rate={rate} />
       </div>
-
-      <DeviceTable devices={devices} />
     </div>
   );
 }
