@@ -37,8 +37,8 @@ const NAV: NavItem[] = [
   { label: "Devices", href: "/devices", icon: Cpu, ready: true },
   { label: "Reading review", href: "/readings", icon: ScanLine, ready: true },
   { label: "Alerts", href: "/alerts", icon: BellRing, ready: false },
-  { label: "Maintenance", href: "/maintenance", icon: Wrench, ready: false },
-  { label: "Rate table", href: "/rates", icon: Coins, ready: false },
+  { label: "Maintenance", href: "/maintenance", icon: Wrench, ready: true },
+  { label: "Rate table", href: "/rates", icon: Coins, ready: true },
   {
     label: "Activity log",
     href: "/audit-logs",
