@@ -10,6 +10,12 @@ export const RULE_LABELS: Record<ValidationRule, string> = {
   R4: "Low OCR confidence",
 };
 
+/** R1 to R3 mean the value itself is likely wrong, so they show in red; R4 is only low confidence. */
+export const CRITICAL_RULES: ValidationRule[] = ["R1", "R2", "R3"];
+
+/** Matches the backend's ocr_confidence_threshold; below it a reading fails R4. */
+export const LOW_CONFIDENCE = 60;
+
 /** Short label for why a reading was flagged, like "R2: Lower than the previous reading". */
 export function FlagLabel(reading: ReviewReading): string {
   if (reading.failedRule)

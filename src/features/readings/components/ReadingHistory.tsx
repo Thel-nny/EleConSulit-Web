@@ -27,12 +27,12 @@ export function ReadingHistory({
         </CardDescription>
       </CardHeader>
       <CardContent className="px-0">
-        <table className="w-full text-sm">
+        <table className="w-full text-base">
           <thead>
-            <tr className="border-b border-slate-100 text-left text-xs text-slate-500">
-              <th className="px-4 py-2 font-medium">Captured</th>
-              <th className="px-4 py-2 text-right font-medium">kWh</th>
-              <th className="px-4 py-2 font-medium">Status</th>
+            <tr className="border-y border-slate-100 bg-slate-50/60 text-left text-sm whitespace-nowrap text-slate-500">
+              <th className="px-4 py-2.5 font-medium">Captured</th>
+              <th className="px-4 py-2.5 text-right font-medium">kWh</th>
+              <th className="px-4 py-2.5 font-medium">Status</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
