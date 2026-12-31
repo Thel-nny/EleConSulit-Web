@@ -15,11 +15,18 @@ export type Filter = {
 export function TableFilters({
   filters,
   basePath,
+  keep = {},
 }: {
   filters: Filter[];
   basePath: string;
+  /** Other query values to carry over, like a selected tab. */
+  keep?: Record<string, string>;
 }) {
   const active = filters.some((filter) => filter.value);
+  const kept = Object.entries(keep).filter(([, value]) => value);
+  const clearHref = kept.length
+    ? `${basePath}?${new URLSearchParams(kept).toString()}`
+    : basePath;
   return (
     // The key remounts the form so the dropdowns follow the URL after "Clear filters".
     <form
@@ -28,6 +35,9 @@ export function TableFilters({
       action={basePath}
       className="flex flex-wrap items-end gap-3"
     >
+      {kept.map(([name, value]) => (
+        <input key={name} type="hidden" name={name} value={value} />
+      ))}
       {filters.map((filter) => (
         <label key={filter.name} className="space-y-1.5">
           <span className="block text-sm font-medium text-slate-700">
@@ -53,7 +63,7 @@ export function TableFilters({
       </Button>
       {active ? (
         <Link
-          href={basePath}
+          href={clearHref}
           className="flex h-9 items-center text-sm font-medium text-teal-700 hover:underline"
         >
           Clear filters

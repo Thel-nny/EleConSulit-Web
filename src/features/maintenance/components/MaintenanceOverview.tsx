@@ -7,8 +7,8 @@ import {
 } from "@/components/ui/card";
 import { TableFilters } from "@/components/table/TableFilters";
 import { TablePagination } from "@/components/table/TablePagination";
+import { GetAlerts } from "@/features/alerts/api/AdminAlerts";
 import { GetDevices } from "@/features/devices/api/AdminDevices";
-import { GetConnectionState } from "@/features/devices/DeviceHealth";
 import { FormatDateTime, TodayInManila } from "@/lib/FormatDate";
 import { GetParam, Paginate, type SearchParams } from "@/lib/Paginate";
 import { cn } from "@/lib/utils";
@@ -24,14 +24,14 @@ export async function MaintenanceOverview({
 }: {
   params: SearchParams;
 }) {
-  const devices = await GetDevices();
+  const [devices, alerts] = await Promise.all([GetDevices(), GetAlerts()]);
   const now = new Date().toISOString();
   const records = GetDraftRecords(now).sort((a, b) =>
     b.doneAt.localeCompare(a.doneAt)
   );
 
   const needVisit = devices.filter(
-    (d) => GetConnectionState(d, now) !== "ONLINE" || d.keyRevoked
+    (d) => d.connectionState !== "ONLINE" || d.keyRevoked
   ).length;
   const monthStart = TodayInManila().slice(0, 8) + "01";
   const thisMonth = records.filter(
@@ -58,9 +58,9 @@ export async function MaintenanceOverview({
     },
     {
       label: "Open alerts",
-      value: "—",
-      tone: "text-slate-400",
-      detail: "Not tracked by the backend yet",
+      value: String(alerts.length),
+      tone: alerts.length > 0 ? "text-red-700" : "text-slate-400",
+      detail: "Device problems waiting for a fix",
     },
     {
       label: "Records this month",

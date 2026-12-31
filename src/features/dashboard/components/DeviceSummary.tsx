@@ -6,7 +6,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { GetConnectionState } from "@/features/devices/DeviceHealth";
 import { ConnectionBadge } from "@/features/devices/components/ConnectionBadge";
 import type { DeviceHealth } from "@/features/devices/Types";
 import { FormatAgo } from "@/lib/FormatDate";
@@ -27,7 +26,7 @@ export function DeviceSummary({
 }) {
   const withState = devices.map((device) => ({
     device,
-    state: GetConnectionState(device, now),
+    state: device.connectionState,
   }));
   const count = (state: string) =>
     withState.filter((d) => d.state === state).length;

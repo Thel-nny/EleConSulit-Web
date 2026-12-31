@@ -1,5 +1,6 @@
 import {
   Ban,
+  CloudOff,
   Crosshair,
   Thermometer,
   WifiOff,
@@ -10,6 +11,7 @@ import type { HealthAlert, HealthAlertType } from "../Types";
 
 const ICONS: Record<HealthAlertType, LucideIcon> = {
   OFFLINE: WifiOff,
+  MISSING_UPLOADS: CloudOff,
   THERMAL: Thermometer,
   ALIGNMENT: Crosshair,
   TAMPER: Ban,
@@ -17,12 +19,17 @@ const ICONS: Record<HealthAlertType, LucideIcon> = {
 
 export const ALERT_TYPE_LABELS: Record<HealthAlertType, string> = {
   OFFLINE: "Offline",
+  MISSING_UPLOADS: "Missing uploads",
   THERMAL: "Thermal",
   ALIGNMENT: "Alignment",
   TAMPER: "Tamper",
 };
 
-export function HealthAlertIcon({ alert }: { alert: HealthAlert }) {
+export function HealthAlertIcon({
+  alert,
+}: {
+  alert: Pick<HealthAlert, "type" | "severity">;
+}) {
   const Icon = ICONS[alert.type];
   return (
     <span

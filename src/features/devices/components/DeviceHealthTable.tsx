@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import {
   Card,
   CardContent,
@@ -8,40 +9,38 @@ import {
 } from "@/components/ui/card";
 import { FormatAgo, FormatDateTime } from "@/lib/FormatDate";
 import { cn } from "@/lib/utils";
-import { EXPECTED_UPLOADS_PER_DAY, GetConnectionState } from "../DeviceHealth";
+import { EXPECTED_UPLOADS_PER_DAY } from "../DeviceHealth";
 import type { DeviceHealth, HealthAlert, Reported } from "../Types";
 import { ConnectionBadge } from "./ConnectionBadge";
 import { ALERT_TYPE_LABELS } from "./HealthAlertIcon";
 
+/** A value from the device's newest heartbeat; its time is in the Last heartbeat column. */
 function ReportedValue({
   reported,
   unit,
   warn,
+  decimals = 0,
 }: {
   reported: Reported<number>;
   unit: string;
   warn?: boolean;
+  decimals?: number;
 }) {
   if (!reported) return <span className="text-slate-400">Not reported</span>;
   return (
-    <>
-      <p
-        className={cn(
-          "tabular-nums",
-          warn ? "font-semibold text-amber-700" : "text-slate-900"
-        )}
-      >
-        {reported.value}
-        {unit}
-      </p>
-      <p className="mt-0.5 text-sm text-slate-500">
-        {FormatDateTime(reported.reportedAt)}
-      </p>
-    </>
+    <span
+      className={cn(
+        "tabular-nums",
+        warn ? "font-semibold text-amber-700" : "text-slate-900"
+      )}
+    >
+      {reported.value.toFixed(decimals)}
+      {unit}
+    </span>
   );
 }
 
-/** Each device's latest heartbeat, battery and temperature, always with when it was reported. */
+/** Each device's connection, last heartbeat and upload, and the telemetry from that heartbeat. */
 export function DeviceHealthTable({
   devices,
   alerts,
@@ -65,8 +64,9 @@ export function DeviceHealthTable({
           All devices ({total})
         </CardTitle>
         <CardDescription>
-          Values are the last ones each device reported. A silent device keeps
-          its old values and times; nothing is filled in for it.
+          Battery, temperature and Wi-Fi come from each device&apos;s last
+          heartbeat. A silent device keeps its old values and times; nothing is
+          filled in for it.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4 px-0">
@@ -85,14 +85,13 @@ export function DeviceHealthTable({
                   <th className="px-4 py-2.5 font-medium">Connection</th>
                   <th className="px-4 py-2.5 font-medium">Last heartbeat</th>
                   <th className="px-4 py-2.5 font-medium">Last image</th>
-                  <th className="px-4 py-2.5 font-medium">Battery</th>
-                  <th className="px-4 py-2.5 font-medium">Temperature</th>
+                  <th className="px-4 py-2.5 font-medium">Telemetry</th>
                   <th className="px-4 py-2.5 font-medium">Alerts</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {devices.map((device) => {
-                  const state = GetConnectionState(device, asOf);
+                  const state = device.connectionState;
                   const deviceAlerts = alerts.filter(
                     (a) => a.deviceId === device.id
                   );
@@ -106,7 +105,7 @@ export function DeviceHealthTable({
                       )}
                     >
                       <td className="px-4 py-3.5">
-                        <p className="font-medium text-slate-900">
+                        <p className="font-medium whitespace-nowrap text-slate-900">
                           {device.serialNumber}
                         </p>
                         <p className="mt-0.5 text-sm text-slate-500">
@@ -121,8 +120,10 @@ export function DeviceHealthTable({
                       <td className="px-4 py-3.5">
                         {device.roomName ? (
                           <>
-                            <p className="text-slate-900">{device.roomName}</p>
-                            <p className="mt-0.5 text-sm text-slate-500">
+                            <p className="whitespace-nowrap text-slate-900">
+                              {device.roomName}
+                            </p>
+                            <p className="mt-0.5 text-sm whitespace-nowrap text-slate-500">
                               {device.propertyName}
                             </p>
                           </>
@@ -174,14 +175,25 @@ export function DeviceHealthTable({
                         )}
                       </td>
                       <td className="px-4 py-3.5 whitespace-nowrap">
-                        <ReportedValue reported={device.battery} unit="%" />
-                      </td>
-                      <td className="px-4 py-3.5 whitespace-nowrap">
-                        <ReportedValue
-                          reported={device.temperature}
-                          unit="°C"
-                          warn={hot}
-                        />
+                        <dl className="grid grid-cols-[auto_auto] gap-x-3 gap-y-0.5 text-sm">
+                          <dt className="text-slate-500">Battery</dt>
+                          <dd>
+                            <ReportedValue reported={device.battery} unit="%" />
+                          </dd>
+                          <dt className="text-slate-500">Temp.</dt>
+                          <dd>
+                            <ReportedValue
+                              reported={device.temperature}
+                              unit=" °C"
+                              decimals={1}
+                              warn={hot}
+                            />
+                          </dd>
+                          <dt className="text-slate-500">Wi-Fi</dt>
+                          <dd>
+                            <ReportedValue reported={device.wifi} unit=" dBm" />
+                          </dd>
+                        </dl>
                       </td>
                       <td className="px-4 py-3.5">
                         {deviceAlerts.length === 0 ? (
@@ -189,7 +201,8 @@ export function DeviceHealthTable({
                         ) : (
                           <div className="flex flex-wrap gap-1">
                             {deviceAlerts.map((alert) => (
-                              <span
+                              <Link
+                                href={`/alerts/${alert.id}`}
                                 key={alert.id}
                                 className={cn(
                                   "rounded-full px-2 py-0.5 text-xs font-medium",
@@ -199,7 +212,7 @@ export function DeviceHealthTable({
                                 )}
                               >
                                 {ALERT_TYPE_LABELS[alert.type]}
-                              </span>
+                              </Link>
                             ))}
                           </div>
                         )}

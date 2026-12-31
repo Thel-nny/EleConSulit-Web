@@ -1,5 +1,5 @@
+import { GetAlerts } from "@/features/alerts/api/AdminAlerts";
 import { GetDevices } from "@/features/devices/api/AdminDevices";
-import { GetConnectionState } from "@/features/devices/DeviceHealth";
 import { GetCurrentRate } from "@/features/rates/api/AdminRates";
 import { GetFlaggedReadings } from "@/features/readings/api/AdminReadings";
 import { FormatDateTime } from "@/lib/FormatDate";
@@ -11,13 +11,15 @@ import { STAT_ICONS, StatCards, type Stat } from "./StatCards";
 
 /** The admin's home page: headline numbers, readings to review, a device summary, alerts and the reference rate. */
 export async function DashboardOverview() {
-  const [readings, devices, rate] = await Promise.all([
+  const [readings, devices, rate, alerts] = await Promise.all([
     GetFlaggedReadings(),
     GetDevices(),
     GetCurrentRate(),
+    GetAlerts(),
   ]);
+  const critical = alerts.filter((a) => a.severity === "CRITICAL").length;
   const now = new Date().toISOString();
-  const states = devices.map((d) => GetConnectionState(d, now));
+  const states = devices.map((d) => d.connectionState);
   const offline = states.filter((s) => s === "OFFLINE").length;
   // Online only counts devices that are reporting and still have a valid key.
   const online = devices.filter(
@@ -56,10 +58,15 @@ export async function DashboardOverview() {
     },
     {
       label: "Open alerts",
-      value: "—",
-      detail: "Not tracked by the backend yet",
+      value: String(alerts.length),
+      detail:
+        alerts.length === 0
+          ? "No device problems"
+          : critical > 0
+            ? `${critical} critical`
+            : "All warnings",
       icon: STAT_ICONS.alerts,
-      tone: "neutral",
+      tone: critical > 0 ? "bad" : alerts.length > 0 ? "warn" : "good",
     },
     {
       label: "Uploads today",
@@ -87,11 +94,7 @@ export async function DashboardOverview() {
       <div className="grid gap-6 xl:grid-cols-3">
         <ReviewQueue readings={readings} className="xl:col-span-2" />
         <DeviceSummary devices={devices} now={now} />
-        <AlertList
-          alerts={[]}
-          emptyText="Device alerts aren't tracked by the backend yet."
-          className="xl:col-span-2"
-        />
+        <AlertList alerts={alerts} className="xl:col-span-2" />
         <RateCard rate={rate} />
       </div>
     </div>

@@ -3,8 +3,8 @@ import { TablePagination } from "@/components/table/TablePagination";
 import { FormatDateTime } from "@/lib/FormatDate";
 import { GetParam, Paginate, type SearchParams } from "@/lib/Paginate";
 import { cn } from "@/lib/utils";
+import { GetAlerts } from "@/features/alerts/api/AdminAlerts";
 import { GetDevices } from "../api/AdminDevices";
-import { GetConnectionState } from "../DeviceHealth";
 import type { ConnectionState } from "../Types";
 import { DeviceHealthTable } from "./DeviceHealthTable";
 import { HealthAlertList } from "./HealthAlertList";
@@ -23,16 +23,16 @@ export async function DeviceHealthOverview({
 }: {
   params: SearchParams;
 }) {
-  const devices = await GetDevices();
+  const [devices, alerts] = await Promise.all([GetDevices(), GetAlerts()]);
   const asOf = new Date().toISOString();
   const count = (state: ConnectionState) =>
-    devices.filter((d) => GetConnectionState(d, asOf) === state).length;
+    devices.filter((d) => d.connectionState === state).length;
 
   const property = GetParam(params, "property");
   const status = GetParam(params, "status");
   const filtered = devices
     .filter((d) => !property || d.propertyName === property)
-    .filter((d) => !status || GetConnectionState(d, asOf) === status);
+    .filter((d) => !status || d.connectionState === status);
   const result = Paginate(filtered, GetParam(params, "page"));
   const properties = [
     ...new Set(
@@ -86,11 +86,7 @@ export async function DeviceHealthOverview({
         ))}
       </div>
 
-      <HealthAlertList
-        alerts={[]}
-        devices={devices}
-        emptyText="Device alerts aren't tracked by the backend yet."
-      />
+      <HealthAlertList alerts={alerts} />
       {devices.length === 0 ? (
         <p className="rounded-xl bg-white p-6 text-center text-base text-slate-500 ring-1 ring-slate-900/5">
           No devices are registered yet.
@@ -98,7 +94,7 @@ export async function DeviceHealthOverview({
       ) : (
         <DeviceHealthTable
           devices={result.rows}
-          alerts={[]}
+          alerts={alerts}
           asOf={asOf}
           total={devices.length}
           filters={
