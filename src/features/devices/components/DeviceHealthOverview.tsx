@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { Plus } from "lucide-react";
+import { buttonVariants } from "@/components/ui/button";
 import { TableFilters } from "@/components/table/TableFilters";
 import { TablePagination } from "@/components/table/TablePagination";
 import { FormatDateTime } from "@/lib/FormatDate";
@@ -58,13 +61,23 @@ export async function DeviceHealthOverview({
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-          Devices
-        </h1>
-        <p className="text-sm text-slate-500">
-          Camera health as of {FormatDateTime(asOf)}
-        </p>
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            Devices
+          </h1>
+          <p className="text-sm text-slate-500">
+            Camera health as of {FormatDateTime(asOf)}. Select a device to pair,
+            unpair or revoke it.
+          </p>
+        </div>
+        <Link
+          href="/devices/register"
+          className={cn(buttonVariants(), "bg-teal-700 hover:bg-teal-800")}
+        >
+          <Plus />
+          Register device
+        </Link>
       </header>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">

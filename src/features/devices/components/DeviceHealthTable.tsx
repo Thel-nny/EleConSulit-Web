@@ -105,9 +105,12 @@ export function DeviceHealthTable({
                       )}
                     >
                       <td className="px-4 py-3.5">
-                        <p className="font-medium whitespace-nowrap text-slate-900">
+                        <Link
+                          href={`/devices/${device.id}`}
+                          className="font-medium whitespace-nowrap text-teal-800 hover:underline"
+                        >
                           {device.serialNumber}
-                        </p>
+                        </Link>
                         <p className="mt-0.5 text-sm text-slate-500">
                           Firmware {device.firmwareVersion ?? "unknown"}
                         </p>
@@ -133,7 +136,7 @@ export function DeviceHealthTable({
                       </td>
                       <td className="px-4 py-3.5">
                         <ConnectionBadge state={state} />
-                        {state === "OFFLINE" ? (
+                        {state === "OFFLINE" && device.lastHeartbeatAt ? (
                           <p className="mt-1 text-sm text-slate-500">
                             Showing last reported values
                           </p>
