@@ -33,7 +33,7 @@ export function ReadingReview({ reading }: { reading: ReviewReading }) {
         <div className="space-y-6 xl:col-span-3">
           <Card className="bg-white">
             <CardContent className="space-y-4">
-              <MeterImage hasImage={reading.hasImage} />
+              <MeterImage readingId={reading.id} hasImage={reading.hasImage} />
               <dl className="grid grid-cols-3 gap-4 text-sm">
                 <div>
                   <dt className="text-slate-500">OCR read</dt>
