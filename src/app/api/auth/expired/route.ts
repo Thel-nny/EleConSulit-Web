@@ -1,9 +1,8 @@
-import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
-import { SESSION_COOKIE } from "@/lib/constants";
+import { ClearAuthCookies } from "@/lib/AuthCookies";
 
 /** Clears an expired or invalid session, then sends the visitor to the login page. */
 export async function GET(request: Request) {
-  (await cookies()).delete(SESSION_COOKIE);
+  await ClearAuthCookies();
   return NextResponse.redirect(new URL("/login", request.url));
 }
