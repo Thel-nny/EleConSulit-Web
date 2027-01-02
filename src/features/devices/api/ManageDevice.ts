@@ -38,12 +38,21 @@ export function RegisterDevice(values: RegisterInput) {
 /** Pairs, unpairs or revokes a device through the web server. */
 export function ChangeDevice(
   id: string,
-  action: DeviceAction,
+  action: Exclude<DeviceAction, "rekey">,
   body: { unitId: string } | { reason: string }
 ) {
   return Send<{ ok: true }>(
     `/api/admin/devices/${encodeURIComponent(id)}/${action}`,
     body,
     "Couldn't save the change. Please try again."
+  );
+}
+
+/** Gives the device a new key. The key comes back only this once. */
+export function IssueNewKey(id: string, reason: string) {
+  return Send<{ ok: true; key: string }>(
+    `/api/admin/devices/${encodeURIComponent(id)}/rekey`,
+    { reason },
+    "Couldn't issue a new key. Please try again."
   );
 }

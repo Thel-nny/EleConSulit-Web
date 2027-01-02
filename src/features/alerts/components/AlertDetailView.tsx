@@ -15,11 +15,14 @@ import {
 import { FormatAgo, FormatDateTime } from "@/lib/FormatDate";
 import type { AlertDetail, Freshness } from "../Types";
 import { AlertLocation, AlertStatusBadge, SeverityBadge } from "./AlertBadges";
+import { ResolveAlertForm } from "./ResolveAlertForm";
 
 const FIELD_LABELS: Record<string, string> = {
   battery_pct: "battery",
   board_temp_c: "board temperature",
   wifi_rssi: "Wi-Fi signal",
+  last_contact_at: "last contact",
+  last_upload_at: "last upload",
 };
 
 function Notice({ children }: { children: React.ReactNode }) {
@@ -133,7 +136,7 @@ export function AlertDetailView({ alert }: { alert: AlertDetail }) {
                       <span className="block text-sm text-slate-500">
                         {alert.resolvedByEmail
                           ? `by ${alert.resolvedByEmail}`
-                          : "Automatically, when the device reported normal values"}
+                          : "Automatically, when the device recovered"}
                       </span>
                     </>
                   ) : (
@@ -141,6 +144,11 @@ export function AlertDetailView({ alert }: { alert: AlertDetail }) {
                   )}
                 </dd>
               </div>
+              {alert.resolvedAt ? null : (
+                <div className="border-t border-slate-100 pt-4">
+                  <ResolveAlertForm alertId={alert.id} />
+                </div>
+              )}
               <div>
                 <dt className="text-sm text-slate-500">Where</dt>
                 <dd className="text-slate-900">{AlertLocation(alert)}</dd>
@@ -153,7 +161,10 @@ export function AlertDetailView({ alert }: { alert: AlertDetail }) {
                   <dt className="text-sm text-slate-500">Recorded value</dt>
                   {details.map(([key, value]) => (
                     <dd key={key} className="text-slate-900">
-                      {FIELD_LABELS[key] ?? key}: {String(value)}
+                      {FIELD_LABELS[key] ?? key}:{" "}
+                      {key.endsWith("_at") && typeof value === "string"
+                        ? FormatDateTime(value)
+                        : String(value ?? "none")}
                       {key === "board_temp_c" ? " °C" : ""}
                     </dd>
                   ))}

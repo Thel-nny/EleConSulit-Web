@@ -13,7 +13,7 @@ function ErrorResponse(message: string, status: number) {
   return NextResponse.json({ message }, { status });
 }
 
-/** Pairs, unpairs or revokes a device through the backend. */
+/** Pairs, unpairs, revokes or re-keys a device through the backend. */
 export async function POST(
   request: Request,
   ctx: RouteContext<"/api/admin/devices/[id]/[action]">
@@ -38,10 +38,13 @@ export async function POST(
   }
 
   try {
-    await BackendRequest(
+    const device = await BackendRequest<{ device_key?: string }>(
       `/v1/admin/devices/${encodeURIComponent(id)}/${action}`,
       { method: "POST", token, data }
     );
+    // Only a new key comes back, and only this once.
+    if (action === "rekey")
+      return NextResponse.json({ ok: true, key: device.device_key });
     return NextResponse.json({ ok: true });
   } catch (error) {
     if (error instanceof ApiError) {

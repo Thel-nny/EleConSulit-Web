@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Check, Copy, KeyRound, TriangleAlert } from "lucide-react";
+import { KeyRound } from "lucide-react";
 import { toast } from "sonner";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 import { RegisterSchema, type RegisterInput } from "../DeviceRules";
 import { RegisterDevice, type RegisteredDevice } from "../api/ManageDevice";
 import { INPUT, LABEL } from "./FormStyles";
+import { KeyBox } from "./KeyBox";
 
 /** Shows the new device's key once, with a copy button. */
 function KeyPanel({
@@ -28,17 +29,6 @@ function KeyPanel({
   device: RegisteredDevice;
   onAnother: () => void;
 }) {
-  const [copied, setCopied] = useState(false);
-
-  async function CopyKey() {
-    try {
-      await navigator.clipboard.writeText(device.key);
-      setCopied(true);
-    } catch {
-      toast.error("Couldn't copy. Select the key and copy it by hand.");
-    }
-  }
-
   return (
     <Card className="gap-5 bg-white">
       <CardHeader>
@@ -52,23 +42,7 @@ function KeyPanel({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="flex gap-2 rounded-lg bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
-          <TriangleAlert className="mt-0.5 size-4 shrink-0" />
-          <span>
-            <strong>This is the only time the key is shown.</strong> Only a
-            fingerprint of it is stored. If it&apos;s lost, revoke this device
-            and register it again.
-          </span>
-        </p>
-        <div className="flex gap-2">
-          <code className="min-w-0 flex-1 rounded-lg bg-slate-900 px-3 py-2 font-mono text-sm break-all text-slate-100 select-all">
-            {device.key}
-          </code>
-          <Button type="button" variant="outline" onClick={CopyKey}>
-            {copied ? <Check /> : <Copy />}
-            {copied ? "Copied" : "Copy"}
-          </Button>
-        </div>
+        <KeyBox deviceKey={device.key} />
         <div className="flex flex-wrap gap-3">
           <Link
             href={`/devices/${device.id}`}

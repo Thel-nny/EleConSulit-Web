@@ -13,10 +13,11 @@ import {
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import type { Unit } from "../api/AdminUnits";
-import { ChangeDevice } from "../api/ManageDevice";
+import { ChangeDevice, IssueNewKey } from "../api/ManageDevice";
 import { BindSchema, MAX_REASON, ReasonSchema } from "../DeviceRules";
 import type { DeviceHealth } from "../Types";
 import { INPUT, LABEL } from "./FormStyles";
+import { KeyBox } from "./KeyBox";
 
 function useSave(onDone: () => void) {
   const router = useRouter();
@@ -212,7 +213,65 @@ function ReasonForm({
   );
 }
 
-/** Pair, unpair and revoke for one device. */
+/** Issues a new key with a reason, then shows it once. */
+function RekeyForm({
+  device,
+  onIssued,
+}: {
+  device: DeviceHealth;
+  onIssued: (key: string) => void;
+}) {
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
+  const { saving, Save } = useSave(() => setReason(""));
+
+  function OnSubmit(event: React.FormEvent) {
+    event.preventDefault();
+    const body = ReasonSchema.safeParse({ reason });
+    if (!body.success)
+      return setError(body.error.issues[0]?.message ?? "Enter a reason.");
+    setError("");
+    void Save(async () => {
+      const result = await IssueNewKey(device.id, body.data.reason);
+      onIssued(result.key);
+    }, `${device.serialNumber} has a new key.`);
+  }
+
+  return (
+    <form onSubmit={OnSubmit} noValidate className="space-y-3">
+      <div className="space-y-1.5">
+        <label htmlFor="rekey-reason" className={LABEL}>
+          Issue a new key
+        </label>
+        <p className="text-sm text-slate-500">
+          {device.keyRevoked
+            ? "Use this to put the same camera back in service. It gets a new key, then you pair it again."
+            : "Use this if the key may have leaked. The old key stops working at once, so load the new one onto the camera."}
+        </p>
+        <textarea
+          id="rekey-reason"
+          rows={2}
+          value={reason}
+          maxLength={MAX_REASON}
+          disabled={saving}
+          aria-invalid={error ? true : undefined}
+          onChange={(e) => setReason(e.target.value)}
+          placeholder="Reason, for the audit record"
+          className={cn(INPUT, "h-auto py-2")}
+        />
+        <p className="text-right text-xs text-slate-400">
+          {reason.length} / {MAX_REASON}
+        </p>
+      </div>
+      {error ? <p className="text-sm text-destructive">{error}</p> : null}
+      <Button type="submit" variant="outline" disabled={saving}>
+        {saving ? "Issuing..." : "Issue new key"}
+      </Button>
+    </form>
+  );
+}
+
+/** Pair, unpair, re-key and revoke for one device. */
 export function DeviceActions({
   device,
   units,
@@ -220,6 +279,9 @@ export function DeviceActions({
   device: DeviceHealth;
   units: Unit[];
 }) {
+  // Kept here so the key stays on screen after the page reloads the device.
+  const [newKey, setNewKey] = useState("");
+
   return (
     <Card className="gap-5 bg-white">
       <CardHeader>
@@ -229,12 +291,31 @@ export function DeviceActions({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
+        {newKey ? (
+          <div className="space-y-3">
+            <p className={LABEL}>New key for {device.serialNumber}</p>
+            <p className="text-sm text-slate-500">
+              Load it onto the camera&apos;s firmware. The old key no longer
+              works.
+            </p>
+            <KeyBox deviceKey={newKey} />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setNewKey("")}
+            >
+              Done
+            </Button>
+          </div>
+        ) : null}
         {device.keyRevoked ? (
-          <p className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-800">
-            This device&apos;s key is revoked, so it can&apos;t upload or be
-            paired again. To put a camera back in service, register it as a new
-            device.
-          </p>
+          <>
+            <p className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-800">
+              This device&apos;s key is revoked, so it can&apos;t upload or be
+              paired until it gets a new key.
+            </p>
+            <RekeyForm device={device} onIssued={setNewKey} />
+          </>
         ) : (
           <>
             {device.roomName ? (
@@ -253,6 +334,9 @@ export function DeviceActions({
               </div>
             )}
             <div className="border-t border-slate-100 pt-6">
+              <RekeyForm device={device} onIssued={setNewKey} />
+            </div>
+            <div className="border-t border-slate-100 pt-6">
               <ReasonForm
                 device={device}
                 action="revoke"
@@ -260,7 +344,7 @@ export function DeviceActions({
                 saveLabel="Revoke key"
                 help="Use this if the camera is lost, stolen or replaced. Its key stops working and the device is unpaired."
                 danger
-                confirmText="I understand this can't be undone. The camera will need to be registered again."
+                confirmText="I understand the camera stops working until it's given a new key and paired again."
                 success={`${device.serialNumber}'s key is revoked.`}
               />
             </div>

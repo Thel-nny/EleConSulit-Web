@@ -32,5 +32,5 @@ export const ReasonSchema = z.object({
 export type RegisterInput = z.input<typeof RegisterSchema>;
 
 /** The device actions the web route passes on to the backend. */
-export const DEVICE_ACTIONS = ["bind", "unbind", "revoke"] as const;
+export const DEVICE_ACTIONS = ["bind", "unbind", "revoke", "rekey"] as const;
 export type DeviceAction = (typeof DEVICE_ACTIONS)[number];
