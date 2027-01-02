@@ -1,92 +1,102 @@
+import { GetAlerts } from "@/features/alerts/api/AdminAlerts";
+import { GetDevices } from "@/features/devices/api/AdminDevices";
+import { GetCurrentRate } from "@/features/rates/api/AdminRates";
+import { GetFlaggedReadings } from "@/features/readings/api/AdminReadings";
 import { FormatDateTime } from "@/lib/FormatDate";
-import {
-  EXPECTED_UPLOADS_PER_DAY,
-  MOCK_ALERTS,
-  MOCK_AS_OF,
-  MOCK_DEVICES,
-  MOCK_FLAGGED_READINGS,
-  MOCK_REFERENCE_RATE,
-} from "../data/MockDashboard";
 import { AlertList } from "./AlertList";
-import { DeviceTable } from "./DeviceTable";
+import { DeviceSummary } from "./DeviceSummary";
 import { RateCard } from "./RateCard";
 import { ReviewQueue } from "./ReviewQueue";
 import { STAT_ICONS, StatCards, type Stat } from "./StatCards";
 
-/** The admin's home page: device health, readings to review, alerts and the reference rate. */
-export function DashboardOverview() {
-  const devices = MOCK_DEVICES;
-  const online = devices.filter((d) => d.status === "ONLINE").length;
-  const offline = devices.filter((d) => d.status === "OFFLINE").length;
-  const critical = MOCK_ALERTS.filter((a) => a.severity === "CRITICAL").length;
-  const received = devices.reduce((sum, d) => sum + d.uploadsToday, 0);
-  // Captures expected so far today, based on the time the data describes.
-  const asOf = new Date(MOCK_AS_OF);
-  const slotsSoFar =
-    Math.floor(
-      ((asOf.getUTCHours() + 8) % 24) * 2 + asOf.getUTCMinutes() / 30
-    ) + 1;
-  const expected =
-    devices.length * Math.min(slotsSoFar, EXPECTED_UPLOADS_PER_DAY);
+/** The admin's home page: headline numbers, readings to review, a device summary, alerts and the reference rate. */
+export async function DashboardOverview() {
+  const [readings, devices, rate, alerts] = await Promise.all([
+    GetFlaggedReadings(),
+    GetDevices(),
+    GetCurrentRate(),
+    GetAlerts(),
+  ]);
+  const critical = alerts.filter((a) => a.severity === "CRITICAL").length;
+  const now = new Date().toISOString();
+  const states = devices.map((d) => d.connectionState);
+  const offline = states.filter((s) => s === "OFFLINE").length;
+  // Online only counts devices that are reporting and still have a valid key.
+  const online = devices.filter(
+    (d, i) => states[i] === "ONLINE" && !d.keyRevoked
+  ).length;
+  const needCheck = devices.length - online - offline;
 
   const stats: Stat[] = [
     {
       label: "Devices online",
       value: `${online} / ${devices.length}`,
       detail:
-        offline > 0
-          ? `${offline} offline, ${devices.length - online - offline} need a check`
-          : "All devices reporting",
+        devices.length === 0
+          ? "No devices registered yet"
+          : offline > 0
+            ? `${offline} offline${needCheck > 0 ? `, ${needCheck} need a check` : ""}`
+            : needCheck > 0
+              ? `${needCheck} need a check`
+              : "All devices reporting",
       icon: STAT_ICONS.devices,
-      tone: offline > 0 ? "bad" : online < devices.length ? "warn" : "good",
+      tone:
+        devices.length === 0
+          ? "neutral"
+          : offline > 0
+            ? "bad"
+            : needCheck > 0
+              ? "warn"
+              : "good",
     },
     {
       label: "Readings to review",
-      value: String(MOCK_FLAGGED_READINGS.length),
+      value: String(readings.length),
       detail: "Flagged by the validation rules",
       icon: STAT_ICONS.review,
-      tone: MOCK_FLAGGED_READINGS.length > 0 ? "warn" : "good",
+      tone: readings.length > 0 ? "warn" : "good",
     },
     {
       label: "Open alerts",
-      value: String(MOCK_ALERTS.length),
-      detail: `${critical} critical`,
+      value: String(alerts.length),
+      detail:
+        alerts.length === 0
+          ? "No device problems"
+          : critical > 0
+            ? `${critical} critical`
+            : "All warnings",
       icon: STAT_ICONS.alerts,
-      tone: critical > 0 ? "bad" : MOCK_ALERTS.length > 0 ? "warn" : "good",
+      tone: critical > 0 ? "bad" : alerts.length > 0 ? "warn" : "good",
     },
     {
       label: "Uploads today",
-      value: `${Math.round((received / expected) * 100)}%`,
-      detail: `${received} of ${expected} expected so far`,
+      value: "—",
+      detail: "Not counted by the backend yet",
       icon: STAT_ICONS.uploads,
-      tone: received / expected >= 0.95 ? "good" : "warn",
+      tone: "neutral",
     },
   ];
 
   return (
     <div className="space-y-6">
-      <header>
+      <header className="space-y-1">
         <h1 className="text-2xl font-bold tracking-tight text-slate-900">
           Dashboard
         </h1>
         <p className="text-sm text-slate-500">
-          System status as of {FormatDateTime(MOCK_AS_OF)}
+          System status as of {FormatDateTime(now)}
         </p>
       </header>
 
       <StatCards stats={stats} />
 
+      {/* Cards in the same row stretch to the same height, so no column is left with empty space. */}
       <div className="grid gap-6 xl:grid-cols-3">
-        <div className="xl:col-span-2">
-          <ReviewQueue readings={MOCK_FLAGGED_READINGS} />
-        </div>
-        <div className="space-y-6">
-          <AlertList alerts={MOCK_ALERTS} />
-          <RateCard rate={MOCK_REFERENCE_RATE} />
-        </div>
+        <ReviewQueue readings={readings} className="xl:col-span-2" />
+        <DeviceSummary devices={devices} now={now} />
+        <AlertList alerts={alerts} className="xl:col-span-2" />
+        <RateCard rate={rate} />
       </div>
-
-      <DeviceTable devices={devices} />
     </div>
   );
 }

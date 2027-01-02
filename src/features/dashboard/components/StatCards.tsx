@@ -22,6 +22,14 @@ const TONE = {
   neutral: "bg-slate-100 text-slate-600",
 };
 
+/** The number takes the same colour as its icon; neutral is for values not tracked yet. */
+const VALUE_TONE = {
+  good: "text-emerald-700",
+  warn: "text-amber-700",
+  bad: "text-red-700",
+  neutral: "text-slate-400",
+};
+
 export const STAT_ICONS = {
   devices: Cpu,
   review: ScanLine,
@@ -51,10 +59,15 @@ export function StatCards({ stats }: { stats: Stat[] }) {
                 <Icon className="size-4" />
               </span>
             </div>
-            <p className="mt-2 text-3xl font-bold tracking-tight text-slate-900 tabular-nums">
+            <p
+              className={cn(
+                "mt-2 text-3xl font-bold tracking-tight tabular-nums",
+                VALUE_TONE[stat.tone]
+              )}
+            >
               {stat.value}
             </p>
-            <p className="mt-1 text-xs text-slate-500">{stat.detail}</p>
+            <p className="mt-1.5 text-sm text-slate-500">{stat.detail}</p>
           </div>
         );
       })}

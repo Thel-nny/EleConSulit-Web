@@ -20,6 +20,14 @@ const DATE = new Intl.DateTimeFormat("en-PH", {
   year: "numeric",
 });
 
+// en-CA formats dates as "YYYY-MM-DD".
+const ISO_DATE = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila" });
+
+/** Today's date in Manila as "YYYY-MM-DD". */
+export function TodayInManila(): string {
+  return ISO_DATE.format(new Date());
+}
+
 /** "Dec 15, 2:30 PM" */
 export function FormatDateTime(iso: string): string {
   return DATE_TIME.format(new Date(iso));
